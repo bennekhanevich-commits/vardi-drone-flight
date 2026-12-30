@@ -2,7 +2,7 @@
 
 Fly a drone through a real scanned school floor. Take off in חדר 2 at 70 cm, go between the upturned desk legs in the hallway, then visit every room. It works on phones and computers.
 
-## [▶ Play now](https://claude.ai/artifact/7ezAd8K9knhbwMAo7QsMFP)
+## [▶ Play now](https://bennekhanevich-commits.github.io/vardi-drone-flight/)
 
 Opens on a phone or a computer, nothing to install. Pick a drone and press Take off.
 
@@ -25,6 +25,8 @@ python3 -m http.server 8000 -d web
 ```
 
 Then type `localhost:8000` in the browser on that same computer.
+
+The web page is the `gh-pages` branch. After a merge, update it with `tools/publish_site.sh`.
 
 For one offline file, run `python3 tools/build_single.py`. It is about 185 MB, saved in `dist/`, too large for git.
 
