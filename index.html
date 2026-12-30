@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Vardi drone flight</title>
+<meta name="claude:search" content="A 3D drone flight simulator inside a real scanned school floor. You type which drone you want to fly, get live suggestions on what fits, then watch it take off in Room 2, thread the upturned desk legs in the hallway and tour every room. You can also take the controls. White and navy panels like the door signs, over rooms drawn from 360-degree photos.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0d86ad">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+*{-webkit-tap-highlight-color:transparent}:root{--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);color-scheme:light dark;--pan:light-dark(#fff,#15143f);--ink:light-dark(#17154a,#f3f3ff);--soft:light-dark(#575681,#bcbbe4);--line:light-dark(#d6d6e8,#3a3980);--navy:#1d1a72;--teal:#0d86ad;--ok:light-dark(#1c7a3d,#7fdc9b);--mid:light-dark(#8a5a00,#ffcf66);--bad:light-dark(#b3203a,#ff9aa9)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{height:100%}body{margin:0;background:#0d86ad;color:var(--ink);font:16px/1.45 Rubik,Arial,sans-serif;overflow:hidden}
+#view{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:500 15px Rubik,Arial,sans-serif;color:var(--ink);background:var(--pan);border:1px solid var(--line);border-radius:8px;min-height:44px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.7;cursor:default}button:hover{border-color:var(--teal)}button[aria-pressed=true]{background:var(--navy);color:#fff;border-color:var(--navy)}
+:focus-visible{outline:3px solid #ffd100;outline-offset:2px}
+#start{position:fixed;inset:0 auto 0 0;width:min(500px,100%);background:var(--pan);display:grid;grid-template-columns:56px minmax(0,1fr);padding-left:var(--sl)}
+.stripe{background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.stripe b{writing-mode:vertical-rl;transform:rotate(180deg);font-size:34px;font-weight:700;white-space:nowrap}
+.side{display:flex;flex-direction:column;min-height:0}.body>*{flex:none}.body{flex:1;min-height:0;padding:24px 22px 14px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:12px}
+.foot{padding:12px 22px calc(14px + var(--sb));border-top:1px solid var(--line)}
+h1{font-size:34px;line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+label{font-weight:500}
+#q{width:100%;font:500 18px Rubik,Arial,sans-serif;height:52px;padding:0 14px;border-radius:8px;border:2px solid var(--navy);background:var(--pan);color:var(--ink)}
+:root[data-theme=dark] #q{border-color:#8d8be0}
+#tip{margin:0;min-height:46px;color:var(--soft)}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+#list button{width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;display:grid;grid-template-columns:minmax(0,1fr) 116px;gap:2px 12px;padding:9px 6px;text-align:start;align-items:center}
+#list button[aria-pressed=true]{background:color-mix(in srgb,var(--teal) 16%,transparent);color:var(--ink)}
+#list small{font-weight:400;font-size:13.5px;color:var(--soft)}
+.gap{grid-row:1/3;grid-column:2;width:116px;height:40px}
+.ok{color:var(--ok)}.mid{color:var(--mid)}.bad{color:var(--bad)}
+.go{--p:100%;background:linear-gradient(90deg,var(--navy) var(--p),#6d6bb0 var(--p));color:#fff;border-color:transparent;font-size:18px;min-height:54px;width:100%}.go:disabled{opacity:1;cursor:progress}
+#ask{align-self:start}#ans{margin:0;white-space:pre-wrap;border-inline-start:0;color:var(--ink)}
+.note{font-size:13.5px;color:var(--soft);margin:0}
+#hud{user-select:none;-webkit-user-select:none}
+#hud button{touch-action:manipulation;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,background .15s}#hud button:active{transform:scale(.95)}
+#hud svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#view{cursor:grab}#view.drag{cursor:grabbing}.n{display:none}
+#sign{position:fixed;top:calc(14px + var(--st));left:calc(14px + var(--sl));background:var(--pan);border-radius:10px;display:flex;overflow:hidden;box-shadow:0 2px 10px #0004;max-width:calc(100% - 252px - var(--sl) - var(--sr))}
+#sign b{background:var(--navy);color:#fff;font-size:22px;padding:9px 14px;white-space:nowrap;display:flex;align-items:center}#sign span{padding:7px 14px;font-size:14px;line-height:1.3;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#map{position:fixed;top:calc(14px + var(--st));right:calc(14px + var(--sr));width:210px;height:172px;background:var(--pan);border-radius:10px;box-shadow:0 2px 10px #0004;cursor:pointer;touch-action:manipulation;transition:width .2s,height .2s}
+#map.big{width:min(92vw,440px);height:min(78vw,370px);max-height:calc(100% - 150px);z-index:3}
+#bar{position:fixed;left:calc(14px + var(--sl));right:calc(14px + var(--sr));bottom:calc(14px + var(--sb));display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+#bar>*{pointer-events:auto}
+#stops{display:flex;gap:4px;max-width:100%;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}#stops::-webkit-scrollbar{display:none}#stops button{flex:none;white-space:nowrap;padding:0 12px}
+#stops button.done::after{content:"✓"}
+#ctl{display:flex;gap:6px;justify-content:center;position:relative}#xtra{display:contents}#more{display:none!important}
+#msg{background:var(--navy);color:#fff;border-radius:10px;padding:8px 14px;text-align:center;max-width:560px;pointer-events:none!important}
+.pad{position:fixed;bottom:calc(88px + var(--sb));width:136px;height:136px;border-radius:50%;background:#1d1a7238;border:2px solid #ffffffd9;box-shadow:0 0 0 1px #0003;touch-action:none}
+.pad i{position:absolute;inset:39px;border-radius:50%;background:var(--navy);border:2px solid #fff}#pl{left:calc(16px + var(--sl))}#pr{right:calc(16px + var(--sr))}
+.touchfly #stops{display:none}.touchfly #msg{position:fixed;top:calc(126px + var(--st));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px)}
+@media(hover:none){button:hover{border-color:var(--line)}}
+#ctl button{white-space:nowrap}
+@media(max-width:1160px),(max-height:500px){#more{display:inline-flex!important}#more .n{display:inline}#xtra{display:none;position:absolute;right:0;bottom:calc(100% + 8px);flex-direction:column;gap:6px;padding:8px;background:var(--pan);border-radius:12px;box-shadow:0 4px 18px #0006;min-width:190px;z-index:4}#xtra.open{display:flex}#xtra button{justify-content:flex-start;width:100%}}
+@media(max-width:760px),(max-height:500px){.w{display:none}.n{display:inline}#xtra .w{display:inline}#xtra .n{display:none}
+#ctl{width:100%;max-width:460px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}#ctl>button{flex-direction:column;gap:2px;padding:6px 2px;min-height:54px;font-size:12.5px}
+#sign{top:calc(8px + var(--st));left:calc(8px + var(--sl));max-width:calc(100% - 150px - var(--sl) - var(--sr))}#sign b{font-size:18px;padding:8px 11px}#sign span{padding:6px 10px;font-size:13px}
+#map{top:calc(8px + var(--st));right:calc(8px + var(--sr));width:126px;height:104px}#bar{left:calc(8px + var(--sl));right:calc(8px + var(--sr));bottom:calc(8px + var(--sb))}}
+@media(max-width:640px){#start{inset:auto 0 0 0;width:100%;height:80%;grid-template-columns:40px minmax(0,1fr);border-radius:18px 18px 0 0;overflow:hidden;box-shadow:0 -4px 24px #0005}#start:has(#q:focus){height:100%;border-radius:0;padding-top:var(--st)}.stripe b{font-size:26px}.body{padding:18px 14px 10px}.foot{padding:10px 14px calc(12px + var(--sb))}h1{font-size:26px}}
+@media(max-height:500px){h1{font-size:22px}.body{padding:12px 16px 8px;gap:8px}.foot{padding:8px 16px calc(8px + var(--sb))}.go{min-height:46px}#tip{min-height:0}
+#bar{flex-direction:row;align-items:center}#stops{flex:1;order:0}#ctl{order:1;flex:none;width:auto;grid-template-columns:repeat(5,48px)}#ctl>button{min-height:46px}#ctl>button .lb{display:none}
+#msg{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(64px + var(--sb));width:max-content;max-width:60%}.touchfly #msg{top:auto;bottom:calc(68px + var(--sb));max-width:calc(100% - 340px)}.touchfly #bar{justify-content:center}.pad{bottom:calc(14px + var(--sb))}#map.big{height:min(80vh,320px);width:380px;max-height:none}}
+#fade{position:fixed;inset:0;width:100%;height:100%;opacity:0;pointer-events:none}
+</style></head><body>
+<canvas id="view" aria-label="3D view of the scanned floor"></canvas><canvas id="fade" aria-hidden="true"></canvas>
+<section id="start"><div class="stripe" aria-hidden="true"><b dir="rtl" lang="he">חדר 2</b></div><div class="side"><div class="body">
+<h1>Which drone do you want to fly?</h1>
+<label for="q">Type a model, a size or a style</label>
+<input id="q" autocomplete="off" spellcheck="false" autocapitalize="off" enterkeyhint="go" placeholder="Mini 4 Pro, 5 inch, quiet…">
+<p id="tip" aria-live="polite"></p>
+<ul id="list"></ul>
+<button id="ask" type="button" hidden>Ask Claude about this drone</button><p id="ans" aria-live="polite" hidden></p>
+<p class="note" id="poly" aria-live="off"></p>
+<p class="note">The gap between the front and back desk legs is about 48 cm. Drone widths are approximate, propellers included.</p>
+</div><div class="foot"><button id="go" class="go" type="button" disabled>Loading the scan…</button></div></div></section>
+<div id="hud" hidden>
+<div id="sign"><b id="room" dir="auto"></b><span id="tele"></span></div>
+<canvas id="map" role="button" tabindex="0" aria-label="Floor map. Choose a room to fly there"></canvas>
+<div id="bar"><div id="msg" role="status" hidden></div><div id="stops"></div><div id="ctl"><button id="pause" type="button" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg><span class="lb">Pause</span></button><button id="cam" type="button" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.5"/></svg><span class="lb">Camera</span></button><button id="spd" type="button" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18a9 9 0 1 1 16 0M12 14l4-5"/></svg><span class="lb">Speed</span></button><button id="take" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/></svg><span class="lb">Take the controls</span></button><button id="more" type="button" aria-expanded="false" aria-controls="xtra" aria-label="More options"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3.5"/></svg><span class="lb"><span class="n">More</span></span></button><div id="xtra"><button id="mv" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h13M12 6l6 6-6 6"/></svg><span class="lb">Moves: fade</span></button><button id="det" type="button" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 5v8l-8 5-8-5V8z"/></svg><span class="lb">Detail</span></button><button id="full" type="button" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span class="lb">Full screen</span></button><button id="new" type="button" ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v5h5"/></svg><span class="lb">Change drone</span></button></div></div></div>
+<div id="pl" class="pad" hidden><i></i></div><div id="pr" class="pad" hidden><i></i></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="drones.js"></script><script src="photo.js"></script><script src="sim.js"></script>
+</body></html>
