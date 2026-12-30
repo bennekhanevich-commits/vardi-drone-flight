@@ -225,5 +225,5 @@ function boot(d){try{$('q').value=d?.q??localStorage.getItem('vardi-drone')??''}
   try{ren=new T.WebGLRenderer({canvas:$('view'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1))}catch{$('go').textContent='This browser has no 3D support';return}
   requestAnimationFrame(frame);load().then(()=>{if(d?.fly&&d.d){picked=d.d;launch();S.s=+d.s||0;S.phase='go'}}).catch(e=>{console.error(e);$('go').textContent='The scan didn’t load. Reload the page.'})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
-window.__sim={S,clear,TS,step,get R(){return R},hit,get route(){return route},HD,ren,cam,get PV(){return PV},get TV(){return TV},launch};
+window.__sim={S,face,clear,TS,step,get R(){return R},hit,get route(){return route},HD,ren,cam,get PV(){return PV},get TV(){return TV},launch};
 }
