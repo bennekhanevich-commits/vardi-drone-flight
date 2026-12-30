@@ -1,0 +1,11 @@
+dist/
+node_modules/
+__pycache__/
+*.png
+# never commit: raw scan downloads and photos from before people were removed
+mp/
+det/
+orig/
+hd_orig/
+web/pn/
+web/ph/p*.jpg
