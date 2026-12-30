@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Vardi drone flight</title>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
 <meta name="claude:search" content="A 3D drone flight simulator inside a real scanned school floor. You type which drone you want to fly, get live suggestions on what fits, then watch it take off in Room 2, thread the upturned desk legs in the hallway and tour every room. You can also take the controls. White and navy panels like the door signs, over rooms drawn from 360-degree photos.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"><meta name="theme-color" content="#0d86ad">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
@@ -48,6 +49,7 @@ label{font-weight:500}
 .pad{position:fixed;bottom:calc(88px + var(--sb));width:136px;height:136px;border-radius:50%;background:#1d1a7238;border:2px solid #ffffffd9;box-shadow:0 0 0 1px #0003;touch-action:none}
 .pad i{position:absolute;inset:39px;border-radius:50%;background:var(--navy);border:2px solid #fff}#pl{left:calc(16px + var(--sl))}#pr{right:calc(16px + var(--sr))}
 .touchfly #stops{display:none}.touchfly #msg{position:fixed;top:calc(126px + var(--st));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 32px)}
+#app{display:flex;gap:8px;margin-top:8px}#app[hidden]{display:none}#app button{flex:1 1 auto;min-height:44px;padding:6px 8px;font-size:14px;white-space:nowrap;font-variant-numeric:tabular-nums}#inst{background:#ffd21f;border-color:#ffd21f;color:#1d1a72;font-weight:700}
 @media(hover:none){button:hover{border-color:var(--line)}}
 #ctl button{white-space:nowrap}
 @media(max-width:1160px),(max-height:500px){#more{display:inline-flex!important}#more .n{display:inline}#xtra{display:none;position:absolute;right:0;bottom:calc(100% + 8px);flex-direction:column;gap:6px;padding:8px;background:var(--pan);border-radius:12px;box-shadow:0 4px 18px #0006;min-width:190px;z-index:4}#xtra.open{display:flex}#xtra button{justify-content:flex-start;width:100%}}
@@ -71,7 +73,7 @@ label{font-weight:500}
 <button id="ask" type="button" hidden>Ask Claude about this drone</button><p id="ans" aria-live="polite" hidden></p>
 <p class="note" id="poly" aria-live="off"></p>
 <p class="note">The gap between the front and back desk legs is about 48 cm. Drone widths are approximate, propellers included.</p>
-</div><div class="foot"><button id="go" class="go" type="button" disabled>Loading the scan…</button></div></div></section>
+</div><div class="foot"><button id="go" class="go" type="button" disabled>Loading the scan…</button><div id="app" hidden><button id="inst" type="button" hidden>Install app</button><button id="off" type="button" hidden></button></div></div></div></section>
 <div id="hud" hidden>
 <div id="sign"><b id="room" dir="auto"></b><span id="tele"></span></div>
 <canvas id="map" role="button" tabindex="0" aria-label="Floor map. Choose a room to fly there"></canvas>
@@ -80,4 +82,5 @@ label{font-weight:500}
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="drones.js"></script><script src="photo.js"></script><script src="sim.js"></script>
+<script src="install.js"></script>
 </body></html>
