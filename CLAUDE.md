@@ -12,3 +12,4 @@
 - Never commit secrets. No file over 100 MB: `dist/` is built, not committed.
 - Merge only after these pass: `tests/layout.js`, `tests/gestures.js`, `tests/route.js 0 2`, `tests/route.js 1 2`. If the single file changed, also `tests/single.js` and `tests/single.js mob`. Run them in parallel, at most three at a time.
 - Coordinates are z-up metres. `web/index.html` loads three.js r128 from cdnjs; tests use `tests/three.min.js`.
+- The app's web page is https://bennekhanevich-commits.github.io/vardi-drone-flight/. After merging a change in `web/`, run `tools/publish_site.sh` from `main` to update it.
