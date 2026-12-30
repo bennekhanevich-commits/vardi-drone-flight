@@ -3,7 +3,12 @@ const $=i=>document.getElementById(i),T=THREE,V=(x,y,z)=>new T.Vector3(x,y,z),cl
 const ROOMS={r2:'חדר 2',legs:'Desk legs',shakuf:'חדר שקוף',art:'חדר אמנות',r4:'חדר 4',r3:'חדר 3',r1:'חדר 1'},STOPS=Object.keys(ROOMS);
 const POLY={r2:[[-.2,-2.8],[3.8,-7.6],[8,-4],[4.7,.1]],r1:[[-3.1,.5],[3.1,5.8],[5.8,2.3],[5.1,1.8],[-.2,-2.7]],shakuf:[[17.7,-17.6],[22.2,-17.6],[23.8,-22.2],[17.7,-22.2]],art:[[6.1,-16.4],[16.1,-17.5],[16.1,-18.5],[17.4,-22.1],[6.1,-22.1]],r4:[[26.9,-15],[32,-15],[32,-22.2],[28.2,-22.2],[26.5,-17]],r3:[[1.2,-13.7],[5.8,-13.7],[5.8,-22.1],[1.2,-22.1]]};
 const inside=(p,x,y)=>{let c=false;for(let i=0,j=p.length-1;i<p.length;j=i++)if((p[i][1]>y)!==(p[j][1]>y)&&x<(p[j][0]-p[i][0])*(y-p[i][1])/(p[j][1]-p[i][1])+p[i][0])c=!c;return c};
-const small=matchMedia('(pointer:coarse)').matches||(navigator.deviceMemory||8)<8;
+const touch=matchMedia('(pointer:coarse)').matches,mem=navigator.deviceMemory||8,small=touch||mem<8;
+// photo size: full on computers, medium on phones and tablets, small on weak ones or after a flight that ended in a crash
+let crashed=false;try{crashed=localStorage.getItem('vardi-run')==='1';localStorage.removeItem('vardi-run')}catch{}
+const face=!small?2048:mem<4||crashed?1024:1536;
+const lab=(id,wide,narrow=wide)=>{const e=$(id),l=e.querySelector('.lb');if(e.dataset.t===wide+narrow)return;e.dataset.t=wide+narrow;l.replaceChildren(...(wide===narrow?[wide]:[['w',wide],['n',narrow]].map(([c,t])=>{const s=document.createElement('span');s.className=c;s.textContent=t;return s})));e.setAttribute('aria-label',wide)};
+const icon=(id,d)=>{const p=$(id).querySelector('path');if(p.getAttribute('d')!==d)p.setAttribute('d',d)};
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // desk row frame: u along the hallway wall, v away from it
 const A=[8,0],DU=[.6526,-.7577],DV=[-.7577,-.6526],desk=(u,v,z)=>V(A[0]+u*DU[0]+v*DV[0],A[1]+u*DU[1]+v*DV[1],z);
@@ -63,20 +68,20 @@ function hit(p,d){const r=Math.max(.05,d.w/200);if(p.z<.06||p.z>2.52)return true
 // the overview leaves out scraps the scanner caught outside the walls; collisions still use everything
 let foot=null;function trim(P,I){if(!foot)return I;const o=[],f=foot;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,x=((P[a]+P[b]+P[c])/3-f.o[0])/f.c|0,y=((P[a+1]+P[b+1]+P[c+1])/3-f.o[1])/f.c|0,q=x*f.h+y;if(x>=0&&y>=0&&x<f.w&&y<f.h&&f.m[q>>3]>>(q&7)&1)o.push(I[t],I[t+1],I[t+2])}return new Uint16Array(o)}
 async function load(){
-  const say=t=>$('go').textContent=t,r=await fetch('mesh.json');if(!r.ok)throw Error('mesh '+r.status);
-  let raw;if(r.body){const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;say('Loading the scan… '+(n/1e6).toFixed(1)+' MB')}raw=await new Blob(bits).text()}else raw=await r.text();
+  let done=0;const say=(t,p)=>{$('go').textContent=t;if(p>done){done=p;$('go').style.setProperty('--p',Math.round(p*100)+'%')}},r=await fetch('mesh.json');if(!r.ok)throw Error('mesh '+r.status);
+  let raw;if(r.body){const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;say('Loading the scan… '+(n/1e6).toFixed(1)+' MB',.05+.35*Math.min(1,n/1.6e6))}raw=await new Blob(bits).text()}else raw=await r.text();
   const m=JSON.parse(raw);route=await(await fetch('route.json')).json();
   try{const f=await(await fetch('ph/foot.json')).json();f.m=Uint8Array.from(atob(f.b),c=>c.charCodeAt(0));foot=f}catch(e){console.error(e)}
   const bin=atob(m.b),B=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)B[i]=bin.charCodeAt(i);
   grid=new Uint8Array(N[0]*N[1]*N[2]);let left=6;const L=new T.TextureLoader();
-  await Promise.all([0,1,2,3,4,5].map(i=>new Promise((ok,no)=>L.load('tex'+i+'.jpg',t=>{t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());mats[i]=new T.MeshBasicMaterial({map:t,side:T.FrontSide});say('Loading textures… '+(--left)+' left');ok()},undefined,()=>no(Error('texture '+i))))));
+  await Promise.all([0,1,2,3,4,5].map(i=>new Promise((ok,no)=>L.load('tex'+i+'.jpg',t=>{t.anisotropy=Math.min(8,ren.capabilities.getMaxAnisotropy());mats[i]=new T.MeshBasicMaterial({map:t,side:T.FrontSide});say('Loading textures… '+(--left)+' left',.7-left*.045);ok()},undefined,()=>no(Error('texture '+i))))));
   for(const c of m.c){const q=new Uint16Array(B.buffer,c.p,c.n*3),P=new Float32Array(c.n*3);for(let i=0;i<P.length;i++)P[i]=q[i]*m.sc+m.lo[i%3];
     const I=new Uint16Array(B.buffer,c.i,c.m),g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(P,3));g.setAttribute('uv',new T.BufferAttribute(new Uint16Array(B.buffer,c.u,c.n*2),2,true));g.setIndex(new T.BufferAttribute(trim(P,I),1));light.add(new T.Mesh(g,mats[c.t]));rasterise(P,I,grid)}
   for(const w of WALLS)wall(...w);
   legs();plan();prep();
-  try{PV=PhotoView(T,ren,scene,{small:small||ren.capabilities.maxTextureSize<4096});say('Loading the rooms…');await PV.load();await Promise.all([seats(PV.grp),carts(PV.grp)]).catch(e=>console.error(e));
-    try{const r=await fetch('ph/tour.json');if(!r.ok)throw Error('tour '+r.status);for(const[k,n]of await r.json())for(let i=0;i<n;i++)TS.push(k);say('Loading the first 360° photo…');const v=TourView(T,ren,scene,PV,{small,calm,open:clear});if(!await v.warm(TS[0]))throw Error('no photo');TV=v}catch(e){console.error(e);TV=null;S.cam='chase';await PV.paint((n,m)=>say('Loading the rooms… '+n+' of '+m))}}catch(e){console.error(e);PV=null}
-  ready=true;$('go').disabled=false;say('Take off from חדר 2');detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
+  try{PV=PhotoView(T,ren,scene,{small:small||ren.capabilities.maxTextureSize<4096});say('Loading the rooms…',.72);await PV.load();await Promise.all([seats(PV.grp),carts(PV.grp)]).catch(e=>console.error(e));
+    try{const r=await fetch('ph/tour.json');if(!r.ok)throw Error('tour '+r.status);for(const[k,n]of await r.json())for(let i=0;i<n;i++)TS.push(k);say('Loading the first 360° photo…',.88);const v=TourView(T,ren,scene,PV,{small,face,calm,open:clear});if(!await v.warm(TS[0]))throw Error('no photo');TV=v}catch(e){console.error(e);TV=null;S.cam='chase';await PV.paint((n,m)=>say('Loading the rooms… '+n+' of '+m))}}catch(e){console.error(e);PV=null}
+  ready=true;$('go').disabled=false;say('Take off from חדר 2',1);detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
 // ---- high-polygon scan: loads behind the light one, then takes over
 const BASE=small?512:1024;
 const HD={state:'wait',tris:0,part:0,tiles:[],busy:0},tl=new T.TextureLoader(),rest=()=>new Promise(r=>setTimeout(r));
@@ -94,7 +99,7 @@ async function high(){const get=async u=>{const r=await fetch(u);if(!r.ok)throw 
   for(const m of own){ren.initTexture(m.map);await rest()}
   grid=fresh;for(const w of WALLS)wall(...w);plan();mats.push(...own);HD.state='on';detail()}
 let photo=true;
-function detail(){const tr=!!TV&&S.mode==='fly'&&(S.cam==='tour'||S.cam==='eyes');TV?.set(tr,[PV.grp,legG]);const on=HD.state==='on',p=!!PV&&(photo||tr)&&S.mode==='fly'&&S.cam!=='above';if(PV)PV.grp.visible=p;scene.background.set(p?0xd3cfc7:0x0d86ad);hd.visible=on&&!p;light.visible=!on&&!p;$('det').hidden=!PV||!!TV;$('mv').hidden=!tr||calm;$('mv').textContent='Moves: '+(TV?.glide?'glide':'fade');$('det').disabled=S.cam==='above'||tr;$('det').textContent=photo?'View: photo':'View: 3D scan';$('poly').textContent=TV?'You see the original 360° photos, from the points where they were taken.':PV?'Rooms are drawn from the 360° photos taken at 35 points on this floor.':'The 360° photos didn’t load, so this shows the plain 3D scan.'}
+function detail(){const tr=!!TV&&S.mode==='fly'&&(S.cam==='tour'||S.cam==='eyes');TV?.set(tr,[PV.grp,legG]);const on=HD.state==='on',p=!!PV&&(photo||tr)&&S.mode==='fly'&&S.cam!=='above';if(PV)PV.grp.visible=p;scene.background.set(p?0xd3cfc7:0x0d86ad);hd.visible=on&&!p;light.visible=!on&&!p;$('det').hidden=!PV||!!TV;$('mv').hidden=!tr||calm;lab('mv','Moves: '+(TV?.glide?'glide':'fade'));$('det').disabled=S.cam==='above'||tr;lab('det',photo?'View: photo':'View: 3D scan');$('poly').textContent=TV?'You see the original 360° photos, from the points where they were taken.':PV?'Rooms are drawn from the 360° photos taken at 35 points on this floor.':'The 360° photos didn’t load, so this shows the plain 3D scan.'}
 $('det').onclick=()=>{photo=!photo;detail()};
 // route with per-drone height and speed profile
 let R=[];
@@ -122,23 +127,42 @@ $('ask').onclick=async()=>{const q=$('q').value.trim();ac?.abort();const me=ac=n
 // ---- flight
 const msg=(t,ms=3500)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').hidden=true,ms)};
 function launch(){S.d=picked||DRONES[4];prep();buildDrone(S.d);Object.assign(S,{mode:'fly',s:0,t:0,phase:'up',manual:false,done:{},hits:0,paused:false,yaw:1.57,trail:[],camP:null});S.p.copy(R[0]);S.p.z=.05;S.vel.set(0,0,0);
-  $('start').hidden=true;$('hud').hidden=false;ui();detail();const f=fit(S.d);msg(S.d.name+' taking off to 70 cm'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
+  $('start').hidden=true;$('hud').hidden=false;$('q').blur();S.look=null;S.zoom=1;more(false);awake(true);ui();detail();try{localStorage.setItem('vardi-run','1');if(!localStorage.getItem('vardi-hint'))setTimeout(()=>{if(S.mode==='fly'&&!S.manual){msg(touch?'Drag to look around. Pinch to zoom.':'Drag to look around. Scroll to zoom.',5000);localStorage.setItem('vardi-hint','1')}},5200)}catch{}const f=fit(S.d);msg(S.d.name+' taking off to 70 cm'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
 $('go').onclick=launch;
-$('new').onclick=()=>{S.mode='menu';$('hud').hidden=true;$('start').hidden=false;if(drone)scene.remove(drone);detail();menu();$('q').focus()};
+$('new').onclick=()=>{S.mode='menu';$('hud').hidden=true;$('start').hidden=false;if(drone)scene.remove(drone);S.look=null;more(false);awake(false);detail();menu();if(!touch)$('q').focus()};
 $('pause').onclick=()=>{if(S.phase==='end')return launch();S.paused=!S.paused;ui()};
 $('mv').onclick=()=>{TV.glide=!TV.glide;detail()};
 $('spd').onclick=()=>{S.x1=S.x1===1?2:S.x1===2?4:1;ui()};
-$('cam').onclick=()=>{S.cam=(TV?{tour:'eyes',eyes:'above',above:'tour'}:{chase:'onboard',onboard:'above',above:'chase'})[S.cam]||'above';S.camP=null;ui();detail()};
-$('take').onclick=()=>{if(S.phase==='end')return;S.manual=!S.manual;S.vel.set(0,0,0);if(S.manual){S.phase='go';if(S.p.z<.7)S.p.z=.7;S.paused=false;msg(matchMedia('(pointer:coarse)').matches?'Left pad: height and turn. Right pad: move.':'W A S D to move, ← → to turn, ↑ ↓ for height',6000)}
+$('cam').onclick=()=>{S.cam=(TV?{tour:'eyes',eyes:'above',above:'tour'}:{chase:'onboard',onboard:'above',above:'chase'})[S.cam]||'above';S.camP=null;S.look=null;S.zoom=1;ui();detail()};
+$('take').onclick=()=>{if(S.phase==='end')return;S.manual=!S.manual;S.vel.set(0,0,0);if(S.manual){S.phase='go';if(S.p.z<.7)S.p.z=.7;S.paused=false;msg(touch?'Left: height and turn. Right: move.':'W A S D to move, ← → to turn, ↑ ↓ for height',6000)}
   else{let b=0,m=1e9;R.forEach((q,i)=>{const e=q.distanceTo(S.p)+(i<S.s*10-60?2:0)+Math.max(0,i-S.s*10-250)*.02;if(e<m){m=e;b=i}});S.s=b/10;S.join=S.p.clone().sub(R[b]);if(m>1.2)S.join=null;msg('Autopilot continues from here')}ui()};
 $('stops').innerHTML=STOPS.map(k=>`<button data-k="${k}"><bdi>${ROOMS[k]}</bdi></button>`).join('');
-$('stops').onclick=e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;S.manual=false;S.phase='go';S.paused=false;S.join=null;S.camP=null;S.trail=[];S.s=k==='r2'?0:Math.max(0,route.t.indexOf(k)/10-1.2);ui()};
-function ui(){$('pause').textContent=S.phase==='end'?'Fly again':S.paused?'Resume':'Pause';$('cam').textContent='Camera: '+({tour:'follow',eyes:'drone view'}[S.cam]||S.cam);$('spd').textContent='Speed '+S.x1+'×';$('take').textContent=S.manual?'Back to autopilot':'Take the controls';$('take').setAttribute('aria-pressed',S.manual);
-  const t=matchMedia('(pointer:coarse)').matches&&S.manual;$('pl').hidden=$('pr').hidden=!t}
+const go=k=>{if(!k)return;S.look=null;S.manual=false;S.phase='go';S.paused=false;S.join=null;S.camP=null;S.trail=[];S.s=k==='r2'?0:Math.max(0,route.t.indexOf(k)/10-1.2);ui()};
+$('stops').onclick=e=>go(e.target.closest('button')?.dataset.k);
+function ui(){const end=S.phase==='end';lab('pause',end?'Fly again':S.paused?'Resume':'Pause',end?'Again':S.paused?'Resume':'Pause');icon('pause',end?'M4 12a8 8 0 1 0 3-6.2M4 4v5h5':S.paused?'M8 5l11 7-11 7z':'M8 5v14M16 5v14');
+  const c={tour:'follow',eyes:'drone view'}[S.cam]||S.cam;lab('cam','Camera: '+c,{tour:'Follow',eyes:'Drone view',above:'Above'}[S.cam]||S.cam);lab('spd','Speed '+S.x1+'×',S.x1+'× speed');lab('take',S.manual?'Back to autopilot':'Take the controls',S.manual?'Autopilot':'Fly it');$('take').setAttribute('aria-pressed',S.manual);
+  const t=touch&&S.manual;$('pl').hidden=$('pr').hidden=!t;$('hud').classList.toggle('touchfly',t)}
+function more(v){$('xtra').classList.toggle('open',v);$('more').setAttribute('aria-expanded',v)}
+$('more').onclick=()=>more(!$('xtra').classList.contains('open'));$('xtra').addEventListener('click',()=>more(false));
+addEventListener('pointerdown',e=>{if(!e.target.closest('#ctl'))more(false);if(e.target!==$('map'))$('map').classList.remove('big')});
+if(document.fullscreenEnabled){$('full').hidden=false;$('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>msg('Full screen is blocked here'));document.addEventListener('fullscreenchange',()=>lab('full',document.fullscreenElement?'Leave full screen':'Full screen'))}
+// keep the screen on during a flight; a clean exit clears the crash mark
+let lock=null;async function awake(v){try{if(v)lock=await navigator.wakeLock?.request('screen');else{lock?.release();lock=null}}catch{}}
+document.addEventListener('visibilitychange',()=>{const f=S.mode==='fly';try{f&&!document.hidden?localStorage.setItem('vardi-run','1'):localStorage.removeItem('vardi-run')}catch{}if(f&&!document.hidden)awake(true)});addEventListener('pagehide',()=>{try{localStorage.removeItem('vardi-run')}catch{}});
+// drag to look around, pinch or scroll to zoom; the view swings back to the drone after a moment
+{const v=$('view'),P=new Map();let gap=0;const zoom=k=>{S.zoom=clamp((S.zoom||1)*k,.75,3)};
+v.addEventListener('pointerdown',e=>{if(S.mode!=='fly')return;P.set(e.pointerId,[e.clientX,e.clientY]);try{v.setPointerCapture(e.pointerId)}catch{}v.classList.add('drag');gap=0});
+v.addEventListener('pointermove',e=>{const o=P.get(e.pointerId);if(!o)return;const n=[e.clientX,e.clientY];P.set(e.pointerId,n);if(P.size===2){const[a,b]=[...P.values()],g=Math.hypot(a[0]-b[0],a[1]-b[1]);if(gap)zoom(g/gap);gap=g;return}
+  const k=cam.fov/57.3/innerHeight,L=S.look||=({y:0,p:0,t:0});L.y+=(n[0]-o[0])*k;L.p=clamp(L.p+(n[1]-o[1])*k,-1.1,1.1);L.t=1.6});
+const up=e=>{P.delete(e.pointerId);gap=0;if(!P.size)v.classList.remove('drag')};v.addEventListener('pointerup',up);v.addEventListener('pointercancel',up);
+v.addEventListener('wheel',e=>{if(S.mode!=='fly')return;e.preventDefault();zoom(Math.exp(-e.deltaY*(e.deltaMode?.03:.0012)))},{passive:false});S.held=()=>P.size>0}
+function look(dt){const L=S.look;if(S.zoom&&S.zoom!==1){cam.fov=clamp(cam.fov/S.zoom,18,105);cam.updateProjectionMatrix()}if(!L)return;
+  if(!S.held()&&!S.paused&&(L.t-=dt)<0){L.y=turn(0,L.y);const k=Math.exp(-dt*2.5);L.y*=k;L.p*=k;if(Math.abs(L.y)+Math.abs(L.p)<.002){S.look=null;return}}
+  if(S.cam==='above'){const e=cam.position.clone().sub(S.p).applyAxisAngle(V(0,0,1),-L.y);cam.position.copy(e.add(S.p));cam.lookAt(S.p)}else{cam.rotateOnWorldAxis(V(0,0,1),L.y);cam.rotateX(L.p)}}
 const keys={},pads={pl:[0,0],pr:[0,0]};
-addEventListener('keydown',e=>{if(S.mode!=='fly'||e.ctrlKey||e.metaKey)return;keys[e.code]=1;if(/^Arrow|Space/.test(e.code)&&(S.manual||e.target===document.body))e.preventDefault();if(e.repeat)return;if(e.code==='KeyC')$('cam').click();if(e.code==='Space'&&e.target.tagName!=='BUTTON')$('pause').click()});
+addEventListener('keydown',e=>{if(S.mode!=='fly'||e.ctrlKey||e.metaKey)return;keys[e.code]=1;if(/^Arrow|Space/.test(e.code)&&(S.manual||e.target===document.body))e.preventDefault();if(e.repeat)return;if(e.code==='KeyC')$('cam').click();if(e.code==='KeyT')$('take').click();if(e.code==='KeyF'&&!$('full').hidden)$('full').click();if(e.code==='Escape'){more(false);$('map').classList.remove('big')}if(/^Digit[1-7]$/.test(e.code))go(STOPS[e.code.slice(5)-1]);if(e.code==='Space'&&e.target.tagName!=='BUTTON')$('pause').click()});
 addEventListener('keyup',e=>keys[e.code]=0);addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
-for(const id of['pl','pr']){const el=$(id),i=el.firstElementChild,mv=e=>{const b=el.getBoundingClientRect(),x=clamp((e.clientX-b.x)/b.width*2-1,-1,1),y=clamp((e.clientY-b.y)/b.height*2-1,-1,1);pads[id]=[x,-y];i.style.transform=`translate(${x*36}px,${y*36}px)`},up=()=>{pads[id]=[0,0];i.style.transform=''};
+for(const id of['pl','pr']){const el=$(id),i=el.firstElementChild,mv=e=>{const b=el.getBoundingClientRect();let x=(e.clientX-b.x)/b.width*2-1,y=(e.clientY-b.y)/b.height*2-1;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}const c=q=>{const a=Math.max(0,Math.abs(q)-.1)/.9;return Math.sign(q)*a*(.45+.55*a)};pads[id]=[c(x),-c(y)];i.style.transform=`translate(${x*40}px,${y*40}px)`},up=()=>{pads[id]=[0,0];i.style.transform=''};
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);mv(e)};el.onpointermove=e=>{if(el.hasPointerCapture(e.pointerId))mv(e)};el.onpointerup=el.onpointercancel=up}
 const turn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 function step(dt){
@@ -146,7 +170,7 @@ function step(dt){
   if(S.manual){const k=c=>keys[c]||0,f=clamp(k('KeyW')-k('KeyS')+pads.pr[1],-1,1),r=clamp(k('KeyD')-k('KeyA')+pads.pr[0],-1,1),up=clamp(k('ArrowUp')-k('ArrowDown')+pads.pl[1],-1,1),y=clamp(k('ArrowLeft')-k('ArrowRight')-pads.pl[0],-1,1);
     S.yaw+=y*1.7*dt;const c=Math.cos(S.yaw),s=Math.sin(S.yaw),v=S.d.v;S.vel.lerp(V((c*f+s*r)*v,(s*f-c*r)*v,up*.8),1-Math.exp(-dt*4));
     let bump=false;for(const a of['x','y','z']){const q=S.p.clone();q[a]+=S.vel[a]*dt;if(hit(q,S.d)&&!hit(S.p,S.d)){S.vel[a]*=-.25;bump=true}else S.p.copy(q)}
-    if(bump&&!S.bump){S.hits++;msg('Bump '+S.hits,900)}S.bump=bump}
+    if(bump&&!S.bump){S.hits++;msg('Bump '+S.hits,900);navigator.vibrate?.(35)}S.bump=bump}
   else if(S.phase==='up'){S.t+=dt;const k=clamp(S.t/2.6,0,1);S.p.z=.05+(R[0].z-.05)*k*k*(3-2*k)+(k===1?Math.sin(S.t*3)*.006:0);if(S.t>4)S.phase='go'}
   else if(S.phase==='down'){S.p.z=Math.max(.05,S.p.z-dt*.45);if(S.p.z<=.05){S.phase='end';msg('Landed. All six rooms visited.',9000);ui()}}
   else if(S.phase==='go'){S.s+=R.v[clamp(Math.round(S.s*10),0,R.length-1)]*dt;const q=at(S.s);if(S.join){S.join.multiplyScalar(Math.exp(-dt*2));q.add(S.join)}S.p.copy(q);
@@ -179,19 +203,21 @@ let base=null;const MS=[33.5,28.8];
 function plan(){base=document.createElement('canvas');base.width=N[0];base.height=N[1];const x=base.getContext('2d'),im=x.createImageData(N[0],N[1]);for(let i=0;i<N[0];i++)for(let j=0;j<N[1];j++){let f=0,w=0;for(let k=0;k<3;k++)f|=grid[(i*N[1]+j)*N[2]+k];for(let k=21;k<28;k++)w|=grid[(i*N[1]+j)*N[2]+k];const o=((N[1]-1-j)*N[0]+i)*4;if(w||f)im.data.set(w?[75,72,190,255]:[13,134,173,60],o)}x.putImageData(im,0,0)}
 function map(){const c=$('map'),r=Math.min(2,devicePixelRatio||1),W=c.clientWidth,H=c.clientHeight;if(!W)return;if(c.width!==Math.round(W*r)){c.width=W*r;c.height=H*r}const x=c.getContext('2d');x.setTransform(r,0,0,r,0,0);x.clearRect(0,0,W,H);
   const k=Math.min((W-10)/(N[0]*C),(H-10)/(N[1]*C)),ox=(W-N[0]*C*k)/2,oy=(H-N[1]*C*k)/2,X=p=>ox+(p.x-O[0])*k,Y=p=>H-oy-(p.y-O[1])*k;x.drawImage(base,ox,oy,N[0]*C*k,N[1]*C*k);
+  if(W>250){x.font='700 13px Rubik,sans-serif';x.textAlign='center';x.textBaseline='middle';x.lineWidth=4;x.strokeStyle='#ffffffe6';x.fillStyle='#1d1a72';for(const q in POLY){const P=POLY[q],c={x:P.reduce((a,b)=>a+b[0],0)/P.length,y:P.reduce((a,b)=>a+b[1],0)/P.length};x.strokeText(ROOMS[q],X(c),Y(c));x.fillText(ROOMS[q],X(c),Y(c))}}
   x.lineWidth=2;x.strokeStyle='#ff5c39';x.beginPath();const n=S.s*10|0;for(let i=0;i<=n;i+=3)i?x.lineTo(X(R[i]),Y(R[i])):x.moveTo(X(R[i]),Y(R[i]));x.stroke();
   x.save();x.translate(X(S.p),Y(S.p));x.rotate(-S.yaw);x.fillStyle='#ff5c39';x.strokeStyle='#fff';x.lineWidth=1.5;x.beginPath();x.moveTo(8,0);x.lineTo(-5,5);x.lineTo(-5,-5);x.closePath();x.fill();x.stroke();x.restore()}
+{const m=$('map'),act=e=>{const b=m.getBoundingClientRect();if(b.width<180){m.classList.add('big');return}const W=m.clientWidth,H=m.clientHeight,k=Math.min((W-10)/(N[0]*C),(H-10)/(N[1]*C)),x=O[0]+(e.clientX-b.x-(W-N[0]*C*k)/2)/k,y=O[1]+(H-(H-N[1]*C*k)/2-(e.clientY-b.y))/k,q=Object.keys(POLY).find(q=>inside(POLY[q],x,y));m.classList.remove('big');if(q){go(q);msg('Flying to '+ROOMS[q],2000)}};m.addEventListener('click',act);m.addEventListener('keydown',e=>{if(e.key==='Enter')m.classList.toggle('big')})}
 let last=0,tick=0,shown='',slow=0,ratio=1;
 // keep it smooth: if frames take too long, lower the resolution step by step
 function pace(ms){if(document.hidden||ms>400)return;slow=slow*.95+ms*.05;if(tick%45||S.mode!=='fly')return;const top=Math.min(2,devicePixelRatio||1);
   if(slow>27){if(ratio>.7){ratio=Math.max(.7,ratio*.88);ren.setPixelRatio(top*ratio)}}else if(slow<13&&ratio<1){ratio=Math.min(1,ratio*1.1);ren.setPixelRatio(top*ratio)}}
 function hud(){const k=S.here;const name=k?ROOMS[k]:'Hallway';if(name!==shown){$('room').textContent=shown=name;[...$('stops').children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.k===k);b.classList.toggle('done',!!S.done[b.dataset.k]);if(b.dataset.k===k){const p=$('stops');p.scrollLeft=b.offsetLeft-p.offsetLeft-p.clientWidth/2+b.clientWidth/2}});if(k==='legs'&&!S.manual)msg(fit(S.d).over?'Over the desk legs':'Between the desk legs, '+fit(S.d).s+' cm each side')}
-  $('tele').textContent='';$('tele').append(S.d.name,document.createElement('br'),Math.round(S.p.z*100)+' cm high, '+(S.speed||0).toFixed(1)+' m/s')}
+  $('tele').textContent='';$('tele').append(S.d.name,document.createElement('br'),Math.round(S.p.z*100)+(innerWidth<760?' cm, ':' cm high, ')+(S.speed||0).toFixed(1)+' m/s')}
 function frame(now){requestAnimationFrame(frame);if(last)pace(now-last);const dt=Math.min(.05,(now-last)/1000||.016);last=now;
   const w=innerWidth,h=innerHeight;if(frame.w!==w||frame.h!==h){frame.w=w;frame.h=h;ren.setSize(w,h,false);cam.aspect=w/h}
   if(S.mode==='menu'){for(const m of mats)if(m)m.side=T.FrontSide;const a=calm?.6:.6+Math.sin(now/9000)*.35,wide=w>640;cam.fov=42;if(wide)cam.setViewOffset(w,h,-Math.min(250,w/4),0,w,h);else cam.setViewOffset(w,h,0,h*.36,w,h);cam.updateProjectionMatrix();const k=wide?Math.max(1.2,1.5/((w-500)/h)):2.6;cam.position.set(14.5+Math.sin(a)*24*k,-9-Math.cos(a)*24*k,25*k);cam.lookAt(14.5,-9,0)}
   else{cam.clearViewOffset();if(!S.paused&&S.phase!=='end'){for(let i=0;i<S.x1;i++)step(dt)}
-    drone.position.copy(S.p);drone.rotation.set(S.roll||0,S.pitch||0,S.yaw,'ZYX');if(!S.paused&&S.phase!=='end')props.forEach((p,i)=>p.rotation.z+=(i%2?1:-1)*dt*55);camera(dt);if(++tick%4===0){hud();map()}if(tick%60===0)save()}
+    drone.position.copy(S.p);drone.rotation.set(S.roll||0,S.pitch||0,S.yaw,'ZYX');if(!S.paused&&S.phase!=='end')props.forEach((p,i)=>p.rotation.z+=(i%2?1:-1)*dt*55);camera(dt);look(dt);if(++tick%4===0){hud();map()}if(tick%60===0)save()}
   ren.render(scene,cam)}
 function save(){try{localStorage.setItem('vardi-drone',$('q').value)}catch{}}
 window.claude?.hot?.snapshot?.(()=>({q:$('q').value,fly:S.mode==='fly',s:S.s,d:S.d}));
