@@ -6,6 +6,8 @@ Fly a drone through a real scanned school floor. Take off in חדר 2 at 70 cm, 
 
 Opens on a phone or a computer, nothing to install. Pick a drone and press Take off.
 
+To keep it on your phone, press **Install app**. **Save offline** downloads everything, so it also works without internet.
+
 ## Controls
 
 | | Phone | Computer |
@@ -34,7 +36,7 @@ For one offline file, run `python3 tools/build_single.py`. It is about 185 MB, s
 
 - `web/` – the app. `sim.js` flight and screen, `photo.js` 360° photos, `drones.js` drone list and suggestions.
 - `web/ph/` – photos: `t#` full size, `m#` phones, `t#s` weak phones. `web/hd/` – detailed scan for the view from above. `web/bk/` – fallback if the photos fail.
-- `tests/` – layout at seven screen sizes, touch and mouse gestures, and the whole route with 25 drones.
+- `tests/` – layout at seven screen sizes, touch and mouse gestures, the whole route with 25 drones, and flying offline.
 - `tools/` – single-file build and the scripts that prepared the scan. These need raw scan data that is not in this repository. `tools/history/` keeps earlier versions.
 
 ## Privacy

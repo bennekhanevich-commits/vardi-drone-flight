@@ -2,6 +2,7 @@ dist/
 node_modules/
 __pycache__/
 *.png
+!web/icon-*.png
 # never commit: raw scan downloads and photos from before people were removed
 mp/
 det/
