@@ -48,7 +48,7 @@ function custom(text){ // sizes such as 5 inch, 5", 25 cm, 300 mm
   return{name:'Your '+m[1]+(/^(cm|ס)/i.test(m[2])?' cm':/^(mm|מ)/i.test(m[2])?' mm':'-inch')+' drone',w:Math.round(w),g:null,v:1.7,tags:'',color:'#0d86ad',guard:0};}
 function suggest(text){
   const words=text.toLowerCase().replace(/[^\p{L}\p{N}"+. ]/gu,' ').split(/\s+/).filter(x=>x&&!STOP.has(x)).map(x=>WORDS[x]||x);
-  const own=custom(text);
+  const same=DRONES.some(d=>d.name.toLowerCase()===text.trim().toLowerCase()),own=same?null:custom(text);
   if(!words.length)return{list:['Ryze Tello','DJI Neo','DJI Avata 2','DJI Mini 4 Pro','DJI Mavic 3 Pro'].map(n=>DRONES.find(d=>d.name===n)),tip:'Small drones with propeller guards suit this route. Start typing and the list follows you.'};
   const R=DRONES.map(d=>{const nm=d.name.toLowerCase().split(/[\s()]+/),tg=d.tags.split(' ');let s=0,hit=0,nh=0,num=0;
     for(const q of words){let k=0;
