@@ -34,8 +34,20 @@ if(z>.04)c*=1.-.34*exp(-d*d*1.6)*exp(-z*.55);gl_FragColor=vec4(c,1.);}`});
     return E}
   const put=k=>{U.A.value=cache.get(k).t;U.a.value.copy(pts[k].c);U.Ra.value.copy(pts[k].r);cur=k;held=0;next=-1;U.m.value=0};
   return{pts,cache,get cur(){return cur},get moving(){return next>=0},glide:false,async warm(k){await get(k).go;return !!cache.get(k)?.t},
+    // Elevator door: the two panels slide apart carrying their own piece of the photo, and a plain steel cab shows behind them.
+    // P: lower corner, X: along the wall, N: out of the wall, W and H: size, S: where the panels meet.
+    gate(P,X,N,W,H,S){const p=P.clone().addScaledVector(N,.004),q=[p,p.clone().addScaledVector(X,W),p.clone().addScaledVector(X,W).setZ(P.z+H),p.clone().setZ(P.z+H)],G=new T.BufferGeometry().setFromPoints([q[0],q[1],q[2],q[0],q[2],q[3]]),
+      M=new T.ShaderMaterial({side:T.DoubleSide,depthFunc:T.AlwaysDepth,extensions:{fragDepth:true},uniforms:{A:U.A,a:U.a,Ra:U.Ra,o:{value:0},P:{value:p},X:{value:X},N:{value:N},W:{value:new T.Vector3(W,H,S)}},vertexShader:'varying vec3 w;void main(){w=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`precision highp float;varying vec3 w;uniform samplerCube A;uniform vec3 a,P,X,N,W;uniform mat3 Ra;uniform float o;
+vec3 at(vec3 q){vec3 l=(q-a)*Ra;return textureCube(A,vec3(l.x,l.z,l.y)).rgb;}
+void main(){float x=dot(w-P,X),l=W.z,r=W.x-W.z;gl_FragDepthEXT=gl_FragCoord.z;if(x<=l*(1.-o)){gl_FragColor=vec4(at(w+X*(l*o)),1.);return;}if(x>=l+r*o){gl_FragColor=vec4(at(w-X*(r*o)),1.);return;}
+vec3 d=w-cameraPosition,e=vec3(x,w.z-P.z,0.),v=vec3(dot(d,X),d.z,-dot(d,N));float D=1.45,g=.28;
+float tx=v.x>0.?(W.x+g-e.x)/v.x:(-g-e.x)/min(v.x,-1e-4),ty=v.y>0.?(2.3-e.y)/v.y:-e.y/min(v.y,-1e-4),tz=D/max(v.z,1e-4),t=min(min(tx,ty),tz);vec3 h=e+v*t;vec3 c;
+float lit=.62+.38*smoothstep(0.,2.3,h.y);float ao=smoothstep(0.,.35,h.y)*.25+.75;
+if(t==ty){c=v.y>0.?vec3(.97,.97,.94)*(.55+.6*smoothstep(.55,.2,abs(h.x-W.x*.5))):vec3(.30,.30,.31)*(.75+.25*smoothstep(0.,D,h.z));}
+else{float s=t==tz?h.x:h.z;float n=fract(sin(floor(s*420.)*12.99)*43758.5);c=vec3(.70,.71,.72)*(t==tz?1.:.86)*lit*ao*(.97+.05*n);float b=abs(h.y-.92);if(b<.022)c=vec3(.88)-b*14.;else if(h.y<.92&&h.y>.84)c*=.82;float j=abs(fract(s/.62+.5)-.5)*.62;c*=.72+.28*smoothstep(.003,.012,j);}
+c*=.93;gl_FragDepthEXT=.99999;gl_FragColor=vec4(c,1.);}`}),m=new T.Mesh(G,M);m.renderOrder=1;m.visible=false;m.frustumCulled=false;scene.add(m);return m},
     // swap every surface between its painted look and the live photo
-    set(v,groups){if(v===on)return;on=v;shell.visible=v;for(const g of groups)g.traverse(x=>{if(!x.isMesh)return;if(v){old.set(x,x.material);x.material=mat}else if(old.has(x))x.material=old.get(x)});if(!v){old.clear();cur=next=-1;U.m.value=0}},
+    set(v,groups){if(v===on&&!v)return;on=v;shell.visible=v;for(const g of groups)g.traverse(x=>{if(!x.isMesh)return;if(v){if(x.material!==mat){old.set(x,x.material);x.material=mat}}else if(old.has(x))x.material=old.get(x)});if(!v){old.clear();cur=next=-1;U.m.value=0}},
     // want: the point to stand at; soon: points needed next. cut() runs just before a change of point, while the old view is still set up.
     // Returns the camera position, or null while the first photo loads.
     update(want,soon,p,size,dt,cut){clock++;held+=dt;need=want;U.s.value.set(p.x,p.y,p.z,size);const W=get(want);if(W.t||cur<0)for(const k of soon.slice(0,KEEP-2))get(k);
