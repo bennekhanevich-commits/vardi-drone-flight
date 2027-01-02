@@ -74,9 +74,9 @@ function hit(p,d){const r=Math.max(.05,d.w/200);if(p.z<.06||p.z>lev.z+2.52)retur
 // the overview leaves out scraps the scanner caught outside the walls; collisions still use everything
 let foot=null;function trim(P,I){if(!foot)return I;const o=[],f=foot;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,x=((P[a]+P[b]+P[c])/3-f.o[0])/f.c|0,y=((P[a+1]+P[b+1]+P[c+1])/3-f.o[1])/f.c|0,q=x*f.h+y;if(x>=0&&y>=0&&x<f.w&&y<f.h&&f.m[q>>3]>>(q&7)&1)o.push(I[t],I[t+1],I[t+2])}return new Uint16Array(o)}
 async function load(){
-  // drone encouragement on the start screen while everything loads
-  const WARM=['Charging your drone’s batteries…','Checking all four propellers…','Every drone pro starts here.','Calm hands make a steady drone.','Small drone, big adventure!','Your drone can’t wait to fly!','Clear skies ahead, drone pilot!'];
-  let wi=0;clearInterval(load.w);const warm=t=>{const e=$('cheer');e.textContent=t;if(!calm)e.animate?.([{opacity:0},{opacity:1}],400)};load.w=setInterval(()=>warm(WARM[++wi%WARM.length]),2800);
+  // drone encouragement on the start screen: while everything loads, and on until takeoff, because loading can take a second
+  const WARM=['Charging your drone…','Checking all four propellers…','Every drone pro starts here.','Calm hands, steady drone.','Small drone, big adventure!','Your drone can’t wait to fly!','Clear skies ahead, drone pilot!'];
+  let wi=Math.random()*WARM.length|0;clearInterval(load.w);const warm=t=>{const e=$('cheer');e.textContent=t;if(!calm)e.animate?.([{opacity:0},{opacity:1}],400)};load.w=setInterval(()=>{if(S.mode==='menu'&&!document.hidden)warm(WARM[++wi%WARM.length])},2800);
   let done=0;const say=(t,p)=>{$('go').textContent=t;if(p>done){done=p;$('go').style.setProperty('--p',Math.round(p*100)+'%')}},r=await fetch('mesh.json');if(!r.ok)throw Error('mesh '+r.status);
   let raw;if(r.body){const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;say('Loading the scan… '+(n/1e6).toFixed(1)+' MB',.05+.35*Math.min(1,n/1.6e6))}raw=await new Blob(bits).text()}else raw=await r.text();
   const m=JSON.parse(raw);route=ROUTE2=await(await fetch('route.json')).json();
@@ -90,7 +90,7 @@ async function load(){
   legs();plan(L2);prep();
   try{PV=PhotoView(T,ren,scene,{small:small||ren.capabilities.maxTextureSize<4096});say('Loading the rooms…',.72);await PV.load();await Promise.all([seats(PV.grp),carts(PV.grp)]).catch(e=>console.error(e));
     try{const r=await fetch('ph/tour.json');if(!r.ok)throw Error('tour '+r.status);for(const[k,n]of await r.json())for(let i=0;i<n;i++)TS.push(k);TS.push(...film(route.p).slice(TS.length));route.ts=[...TS];say('Loading the first 360° photo…',.88);const v=TourView(T,ren,scene,PV,{small,face,calm,open:clear});if(!await v.warm(TS[0]))throw Error('no photo');TV=v}catch(e){console.error(e);TV=null;S.cam='chase';await PV.paint((n,m)=>say('Loading the rooms… '+n+' of '+m))}}catch(e){console.error(e);PV=null}
-  ready=true;clearInterval(load.w);warm('Your drone is ready. Fly high!');$('go').disabled=false;say('Take off from חדר 2',1);detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
+  ready=true;WARM.splice(0,2,'Your drone is ready. Fly high!','Pick a drone, own the sky!','Hover first, then fly like a pro!');warm(WARM[wi=0]);$('go').disabled=false;say('Take off from חדר 2',1);detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
 // ---- high-polygon scan: loads behind the light one, then takes over
 const BASE=small?512:1024;
 const HD={state:'wait',tris:0,part:0,tiles:[],busy:0},tl=new T.TextureLoader(),rest=()=>new Promise(r=>setTimeout(r));
@@ -311,7 +311,7 @@ function save(){try{localStorage.setItem('vardi-drone',$('q').value)}catch{}}
 window.claude?.hot?.snapshot?.(()=>({q:$('q').value,fly:S.mode==='fly',s:S.s,d:S.d}));
 function boot(d){try{$('q').value=d?.q??localStorage.getItem('vardi-drone')??''}catch{}menu();
   try{ren=new T.WebGLRenderer({canvas:$('view'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1))}catch{$('go').textContent='This browser has no 3D support';return}
-  requestAnimationFrame(frame);load().then(()=>{if(d?.fly&&d.d){picked=d.d;launch();S.s=+d.s||0;S.phase='go'}}).catch(e=>{console.error(e);clearInterval(load.w);$('cheer').textContent='Good drones try twice. So can you!';$('go').textContent='The scan didn’t load. Reload the page.'})}
+  requestAnimationFrame(frame);load().then(()=>{if(d?.fly&&d.d){picked=d.d;launch();S.s=+d.s||0;S.phase='go'}}).catch(e=>{console.error(e);clearInterval(load.w);$('cheer').textContent='Good drones try twice!';$('go').textContent='The scan didn’t load. Reload the page.'})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 window.__sim={shaft:p=>S.phase==='lift'&&p.x*.7577+p.y*.6526<3.35,L2,L3,get lev(){return lev},need3,build3,run,use,go,film,choose,S,face,clear,TS,step,get R(){return R},hit,get route(){return route},HD,ren,cam,get PV(){return PV},get TV(){return TV},launch};
 }
