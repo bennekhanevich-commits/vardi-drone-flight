@@ -74,6 +74,9 @@ function hit(p,d){const r=Math.max(.05,d.w/200);if(p.z<.06||p.z>lev.z+2.52)retur
 // the overview leaves out scraps the scanner caught outside the walls; collisions still use everything
 let foot=null;function trim(P,I){if(!foot)return I;const o=[],f=foot;for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,x=((P[a]+P[b]+P[c])/3-f.o[0])/f.c|0,y=((P[a+1]+P[b+1]+P[c+1])/3-f.o[1])/f.c|0,q=x*f.h+y;if(x>=0&&y>=0&&x<f.w&&y<f.h&&f.m[q>>3]>>(q&7)&1)o.push(I[t],I[t+1],I[t+2])}return new Uint16Array(o)}
 async function load(){
+  // drone encouragement on the start screen while everything loads
+  const WARM=['Charging your drone’s batteries…','Checking all four propellers…','Every drone pro starts here.','Calm hands make a steady drone.','Small drone, big adventure!','Your drone can’t wait to fly!','Clear skies ahead, drone pilot!'];
+  let wi=0;clearInterval(load.w);const warm=t=>{const e=$('cheer');e.textContent=t;if(!calm)e.animate?.([{opacity:0},{opacity:1}],400)};load.w=setInterval(()=>warm(WARM[++wi%WARM.length]),2800);
   let done=0;const say=(t,p)=>{$('go').textContent=t;if(p>done){done=p;$('go').style.setProperty('--p',Math.round(p*100)+'%')}},r=await fetch('mesh.json');if(!r.ok)throw Error('mesh '+r.status);
   let raw;if(r.body){const rd=r.body.getReader(),bits=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;bits.push(value);n+=value.length;say('Loading the scan… '+(n/1e6).toFixed(1)+' MB',.05+.35*Math.min(1,n/1.6e6))}raw=await new Blob(bits).text()}else raw=await r.text();
   const m=JSON.parse(raw);route=ROUTE2=await(await fetch('route.json')).json();
@@ -87,7 +90,7 @@ async function load(){
   legs();plan(L2);prep();
   try{PV=PhotoView(T,ren,scene,{small:small||ren.capabilities.maxTextureSize<4096});say('Loading the rooms…',.72);await PV.load();await Promise.all([seats(PV.grp),carts(PV.grp)]).catch(e=>console.error(e));
     try{const r=await fetch('ph/tour.json');if(!r.ok)throw Error('tour '+r.status);for(const[k,n]of await r.json())for(let i=0;i<n;i++)TS.push(k);TS.push(...film(route.p).slice(TS.length));route.ts=[...TS];say('Loading the first 360° photo…',.88);const v=TourView(T,ren,scene,PV,{small,face,calm,open:clear});if(!await v.warm(TS[0]))throw Error('no photo');TV=v}catch(e){console.error(e);TV=null;S.cam='chase';await PV.paint((n,m)=>say('Loading the rooms… '+n+' of '+m))}}catch(e){console.error(e);PV=null}
-  ready=true;$('go').disabled=false;say('Take off from חדר 2',1);detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
+  ready=true;clearInterval(load.w);warm('Your drone is ready. Fly high!');$('go').disabled=false;say('Take off from חדר 2',1);detail();high().catch(e=>{console.error(e);HD.state='off';detail()})}
 // ---- high-polygon scan: loads behind the light one, then takes over
 const BASE=small?512:1024;
 const HD={state:'wait',tris:0,part:0,tiles:[],busy:0},tl=new T.TextureLoader(),rest=()=>new Promise(r=>setTimeout(r));
@@ -135,17 +138,17 @@ $('ask').onclick=async()=>{const q=$('q').value.trim();ac?.abort();const me=ac=n
 // ---- flight
 const msg=(t,ms=3500)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').hidden=true,ms)};
 // encouragement: once per room, after clean flying by hand and after a bump. It waits for other messages and never covers them
-const PRAISE=['Great flying!','Smooth work!','You’re doing great!','Nice one, pilot!','Keep it up!','Beautiful flying!','Look at you go!'];
+const PRAISE=['Smooth as a perfect hover!','Your propellers are purring!','Steady as a gyroscope!','This drone is in good hands!','Sky-high piloting!','Full battery, full confidence!','You fly like a drone racer!'];
 const cheer=t=>{S.cheers.push(t);S.cheer={t,end:performance.now()+9000}};
 function spirit(dt){const k=S.here,w=S.was;S.was=k;
   if(w&&!k&&ROOMS[w]&&w!=='stairs'&&w!=='lift'&&!S.cheered[w]){S.cheered[w]=1;const all=(lev===L3?STOPS3:STOPS).filter(q=>q!=='legs'),left=all.filter(q=>!S.done[q]).length,p=PRAISE[S.cheers.length%PRAISE.length];
-    cheer(w==='legs'?'Past the desk legs. That’s the hard part, well done!':left?p+' \u2068'+ROOMS[w]+'\u2069 done, '+left+' to go.':'Every room on this floor done. Amazing!')}
+    cheer(w==='legs'?'Past the desk legs like a racing drone. Well done!':left?p+' \u2068'+ROOMS[w]+'\u2069 done, '+left+' to go.':'Every room on this floor done. You’re a real drone pilot!')}
   if(!S.manual||S.ask){S.calm=0;return}
   if(S.bump){S.calm=0;S.shaken=true}else if(S.vel.length()>.15)S.calm+=dt;
-  if(S.shaken&&S.calm>4){S.shaken=false;S.calm=0;cheer('Nice recovery. You’ve got this!')}else if(S.calm>20&&!S.steady){S.steady=true;cheer('Steady hands! 20 seconds without a bump.')}}
+  if(S.shaken&&S.calm>4){S.shaken=false;S.calm=0;cheer('Great recovery! Your drone is steady again.')}else if(S.calm>20&&!S.steady){S.steady=true;cheer('Flying like a drone pro! 20 seconds without a bump.')}}
 function cheerUp(){const c=S.cheer;if(!c)return;if(performance.now()>c.end||S.ask||S.phase==='end')S.cheer=null;else if($('msg').hidden){S.cheer=null;msg(c.t,3200)}}
 function launch(){S.d=picked||DRONES[4];use(L2);run(ROUTE2);close3();S.order=null;S.resume=S.zone=false;buildDrone(S.d);Object.assign(S,{mode:'fly',s:0,t:0,phase:'up',manual:false,done:{},cheered:{},cheers:[],cheer:null,was:null,calm:0,shaken:false,steady:false,hits:0,paused:false,yaw:1.57,trail:[],camP:null});S.p.copy(R[0]);S.p.z=.05;S.vel.set(0,0,0);
-  $('start').hidden=true;$('hud').hidden=false;$('q').blur();S.look=null;S.zoom=1;more(false);awake(true);ui();detail();try{localStorage.setItem('vardi-run','1');if(!localStorage.getItem('vardi-hint'))setTimeout(()=>{if(S.mode==='fly'&&!S.manual){msg(touch?'Drag to look around. Pinch to zoom.':'Drag to look around. Scroll to zoom.',5000);localStorage.setItem('vardi-hint','1')}},5200)}catch{}setTimeout(()=>S.mode==='fly'&&need3().catch(()=>{}),9000);const f=fit(S.d);msg(S.d.name+' taking off to 70 cm. You’ve got this, pilot!'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
+  $('start').hidden=true;$('hud').hidden=false;$('q').blur();S.look=null;S.zoom=1;more(false);awake(true);ui();detail();try{localStorage.setItem('vardi-run','1');if(!localStorage.getItem('vardi-hint'))setTimeout(()=>{if(S.mode==='fly'&&!S.manual){msg(touch?'Drag to look around. Pinch to zoom.':'Drag to look around. Scroll to zoom.',5000);localStorage.setItem('vardi-hint','1')}},5200)}catch{}setTimeout(()=>S.mode==='fly'&&need3().catch(()=>{}),9000);const f=fit(S.d);msg(S.d.name+' taking off to 70 cm. Propellers up, you’ve got this!'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
 $('go').onclick=launch;
 $('new').onclick=()=>{S.mode='menu';use(L2);run(ROUTE2);close3();$('hud').hidden=true;$('start').hidden=false;if(drone)scene.remove(drone);S.look=null;more(false);awake(false);detail();menu();if(!touch)$('q').focus()};
 $('pause').onclick=()=>{if(S.phase==='end')return launch();S.paused=!S.paused;ui()};
@@ -192,7 +195,7 @@ function step(dt){
     let bump=false;for(const a of['x','y','z']){const q=S.p.clone();q[a]+=S.vel[a]*dt;if(hit(q,S.d)&&!hit(S.p,S.d)){S.vel[a]*=-.25;bump=true}else S.p.copy(q)}
     if(bump&&!S.bump){S.hits++;msg('Bump '+S.hits,900);navigator.vibrate?.(35)}S.bump=bump}
   else if(S.phase==='up'){S.t+=dt;const k=clamp(S.t/2.6,0,1);S.p.z=.05+(R[0].z-.05)*k*k*(3-2*k)+(k===1?Math.sin(S.t*3)*.006:0);if(S.t>4)S.phase='go'}
-  else if(S.phase==='down'){S.p.z=Math.max(lev.z+.05,S.p.z-dt*.45);if(S.p.z<=lev.z+.051){S.phase='end';msg(lev===L3?'Landed on the third floor. What a flight, pilot!':'Landed. Fantastic flight, pilot!',9000);ui()}}
+  else if(S.phase==='down'){S.p.z=Math.max(lev.z+.05,S.p.z-dt*.45);if(S.p.z<=lev.z+.051){S.phase='end';msg(lev===L3?'Touchdown on the third floor. Perfect landing, drone pilot!':'Touchdown. Perfect landing, drone pilot!',9000);ui()}}
   else if(S.phase==='go'){S.s+=R.v[clamp(Math.round(S.s*10),0,R.length-1)]*dt;const q=at(S.s);if(S.join){S.join.multiplyScalar(Math.exp(-dt*2));q.add(S.join)}S.p.copy(q);
     const a=at(S.s+.7),b=at(S.s+.1),L=Math.hypot(a.x-b.x,a.y-b.y);if(L>.15)S.yaw+=turn(S.yaw,Math.atan2(a.y-b.y,a.x-b.x))*(1-Math.exp(-dt*3.2));if(S.s*10>=R.length-1)arrive()}
   const v=S.p.clone().sub(old).divideScalar(dt||1);S.speed=v.length();const c=Math.cos(S.yaw),s=Math.sin(S.yaw),fw=v.x*c+v.y*s,sd=-v.x*s+v.y*c;
@@ -245,7 +248,7 @@ function arrive(){if(route===ROUTE2){S.phase='wait';S.t=0;need3().catch(()=>{});
 function top(){S.phase='wait';S.t=0;panel('order')}
 function begin(){run(build3(order3()));S.s=0;S.phase='go';S.join=S.p.clone().sub(R[0]);S.manual=false;close3();ui()}
 function go3(k){if(k==='f3'&&lev===L2){if(route!==ROUTE2)run(ROUTE2);close3();S.manual=S.resume=false;S.look=S.join=S.camP=null;S.paused=false;S.trail=[];S.s=(R.length-1)/10;S.p.copy(R[R.length-1]);arrive();return ui()}
-  if(!L3.g)msg('Loading the third floor…',9000);need3().then(()=>{if(S.mode!=='fly')return;if(!L3.g)return;$('msg').hidden=true;const o=order3();use(L3);run(build3(o));close3();S.look=S.join=S.camP=null;S.manual=S.resume=S.paused=false;S.phase='go';S.trail=[];S.s=Math.max(0,route.t.indexOf(k)/10-1.2);ui()},()=>msg('The third floor didn’t load. Check the connection and try again.',5000))}
+  if(!L3.g)msg('Loading the third floor… Hold that hover, drone pilot!',9000);need3().then(()=>{if(S.mode!=='fly')return;if(!L3.g)return;$('msg').hidden=true;const o=order3();use(L3);run(build3(o));close3();S.look=S.join=S.camP=null;S.manual=S.resume=S.paused=false;S.phase='go';S.trail=[];S.s=Math.max(0,route.t.indexOf(k)/10-1.2);ui()},()=>msg('The third floor didn’t load. Check the connection and try again.',5000))}
 // flying by hand: the same choice opens at the staircase or the elevator, and the stairs lead back down
 function near(){const d=(x,y)=>Math.hypot(S.p.x-x,S.p.y-y);if(lev===L2){const a=Math.min(d(10.9,-7.6)-.5,d(9.1,-4.6));if(a<.6&&!S.zone){S.zone=true;need3().catch(()=>{});panel('up')}else if(a>1.4)S.zone=false}
   else if(S.p.z<1.75&&S.p.x*.755+S.p.y*.655>4.05){S.zone=true;use(L2);run(ROUTE2);S.s=(R.length-1)/10;msg('Back on the second floor')}}
@@ -261,7 +264,7 @@ function close3(){S.ask=null;$('pick').hidden=true;$('hud').classList.remove('as
 async function choose(w){if(!S.ask)return;if(S.paused){S.paused=false;ui()}
   if(w==='land'){close3();S.phase='down'}else if(w==='later')close3();else if(w==='self'){close3();S.manual=true;S.phase='go';S.resume=false;ui();msg(touch?'Left: height and turn. Right: move.':'W A S D to move, ← → to turn, ↑ ↓ for height',5000)}
   else if(w==='claude'){S.order=CLAUDE;begin()}else if(w==='mine'){pick=[];panel('mine')}else if(w==='back')panel('order');else if(w==='fly'&&pick.length){S.order=[...pick,...CLAUDE.filter(k=>!pick.includes(k))];begin()}
-  else if(w==='lift'||w==='stairs'){if(!L3.g){$('pick').querySelectorAll('.big').forEach(b=>b.disabled=true);$('pick').querySelector('h2').textContent='Loading the third floor…';try{await need3()}catch{if(S.ask==='up'){panel('up');$('pick').querySelector('h2').textContent='The third floor didn’t load. Try again.'}return}if(S.ask!=='up')return}
+  else if(w==='lift'||w==='stairs'){if(!L3.g){$('pick').querySelectorAll('.big').forEach(b=>b.disabled=true);$('pick').querySelector('h2').textContent='Loading the third floor… Hold that hover, drone pilot!';try{await need3()}catch{if(S.ask==='up'){panel('up');$('pick').querySelector('h2').textContent='The third floor didn’t load. Try again.'}return}if(S.ask!=='up')return}
     close3();S.manual=false;S.look=null;if(w==='stairs'){use(L3);run(L3.up||=up3());S.s=0;S.phase='go';S.join=S.p.clone().sub(R[0])}else{S.phase='lift';S.lt=0;S.last=null;S.from=S.p.clone();gates();detail()}ui()}}
 const up3=()=>({p:L3.d.stairs,t:L3.d.stairs.map((_,i,a)=>i<8||i>a.length-14?'hall':'stairs'),ts:film(L3.d.stairs),up:true});
 $('pick').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.r){const r=b.dataset.r,i=pick.indexOf(r);i<0?pick.push(r):pick.splice(i,1);const k=[...b.parentNode.children].indexOf(b);panel('mine');if(!touch)$('pick').querySelectorAll('.rm')[k].focus()}else choose(b.dataset.w)};
@@ -308,7 +311,7 @@ function save(){try{localStorage.setItem('vardi-drone',$('q').value)}catch{}}
 window.claude?.hot?.snapshot?.(()=>({q:$('q').value,fly:S.mode==='fly',s:S.s,d:S.d}));
 function boot(d){try{$('q').value=d?.q??localStorage.getItem('vardi-drone')??''}catch{}menu();
   try{ren=new T.WebGLRenderer({canvas:$('view'),antialias:true});ren.setPixelRatio(Math.min(2,devicePixelRatio||1))}catch{$('go').textContent='This browser has no 3D support';return}
-  requestAnimationFrame(frame);load().then(()=>{if(d?.fly&&d.d){picked=d.d;launch();S.s=+d.s||0;S.phase='go'}}).catch(e=>{console.error(e);$('go').textContent='The scan didn’t load. Reload the page.'})}
+  requestAnimationFrame(frame);load().then(()=>{if(d?.fly&&d.d){picked=d.d;launch();S.s=+d.s||0;S.phase='go'}}).catch(e=>{console.error(e);clearInterval(load.w);$('cheer').textContent='Good drones try twice. So can you!';$('go').textContent='The scan didn’t load. Reload the page.'})}
 window.claude?.hot?.ready?window.claude.hot.ready(boot):boot(window.claude?.hot?.data);
 window.__sim={shaft:p=>S.phase==='lift'&&p.x*.7577+p.y*.6526<3.35,L2,L3,get lev(){return lev},need3,build3,run,use,go,film,choose,S,face,clear,TS,step,get R(){return R},hit,get route(){return route},HD,ren,cam,get PV(){return PV},get TV(){return TV},launch};
 }
