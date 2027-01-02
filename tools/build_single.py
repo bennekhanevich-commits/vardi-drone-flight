@@ -14,7 +14,7 @@ faces=''
 for (sub,u),ws in uniq.items():
     blk=[b for s,w,x,b in out if s==sub and x==u][0];blk=re.sub(r'font-weight: \d+',f'font-weight: {min(ws)} {max(ws)}' if len(ws)>1 else f'font-weight: {ws[0]}',blk);faces+=blk.replace(u,'data:font/woff2;base64,'+seen[u])
 h=re.sub(r'<link rel="stylesheet"[^>]*>\n',lambda m:'<style>'+faces+'</style>\n',h);h=re.sub(r'<link rel="manifest".*\n','',h);h=re.sub(r'<meta name="claude:search"[^>]*>\n','',h)
-fs=['mesh.json','route.json']+[f'tex{i}.jpg' for i in range(6)]+[f'ph/{n}.json' for n in('geo2','chairs','tables','carts','foot','tour')]+[f'ph/t{k}.jpg' for k in range(35)]+['hd/index.json']+[f'hd/{c}{i}.json' for c in'bg' for i in range(8)]+[f'hd/t{i}.jpg' for i in range(61)]
+fs=['mesh.json','route.json']+[f'tex{i}.jpg' for i in range(6)]+[f'ph/{n}.json' for n in('geo2','chairs','tables','carts','foot','tour')]+[f'ph/t{k}.jpg' for k in range(57)]+['f3/level.json']+[f'f3/tex{i}.jpg' for i in range(6)]+['hd/index.json']+[f'hd/{c}{i}.json' for c in'bg' for i in range(8)]+[f'hd/t{i}.jpg' for i in range(61)]
 data='\n'.join(f'<script type="text/plain" data-f="{f}">{b64(A+f)}</script>' for f in fs)
 shim='''(()=>{const real=window.fetch?.bind(window),urls={},el=f=>document.querySelector('script[data-f="'+f+'"]');
 const blob=f=>{const e=el(f);if(!e)return null;const s=e.textContent;let B;if(Uint8Array.fromBase64)B=Uint8Array.fromBase64(s);else{const b=atob(s);B=new Uint8Array(b.length);for(let i=0;i<b.length;i++)B[i]=b.charCodeAt(i)}return new Blob([B],{type:f.endsWith('.jpg')?'image/jpeg':'application/json'})};
