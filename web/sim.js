@@ -20,7 +20,7 @@ const RECT={r6:[-1.3,-5.1,6.4,-.5],r5:[-1.3,.85,.1,2.1],rob:[19.95,-4,24,-.5],la
 let ren,scene=new T.Scene(),cam=new T.PerspectiveCamera(70,1,.03,120),mats=[],drone,props=[],grid,route,ROUTE2,ready=false;
 const light=new T.Group(),hd=new T.Group(),legG=new T.Group(),f3G=new T.Group();let PV=null,TV=null;const TS=[];scene.add(light,hd,legG,f3G);f3G.visible=false;hd.visible=false;cam.up.set(0,0,1);scene.background=new T.Color(0x0d86ad);
 scene.add(new T.HemisphereLight(0xffffff,0x99a0b0,1));const sun=new T.DirectionalLight(0xffffff,.5);sun.position.set(3,-5,9);scene.add(sun);
-let S={mode:'menu',d:DRONES[4],s:0,t:0,cam:'tour',x1:1,paused:false,manual:false,done:{},hits:0,p:V(3.95,-3.5,.05),yaw:1.57,vel:V(0,0,0),trail:[]};
+let S={mode:'menu',d:DRONES[4],s:0,t:0,cam:'tour',x1:1,paused:false,manual:false,done:{},cheered:{},cheers:[],calm:0,hits:0,p:V(3.95,-3.5,.05),yaw:1.57,vel:V(0,0,0),trail:[]};
 const seg=(a,b,r,m)=>{const L=a.distanceTo(b),o=new T.Mesh(new T.CylinderGeometry(r,r,L,32),m);o.position.copy(a).lerp(b,.5);o.quaternion.setFromUnitVectors(V(0,1,0),b.clone().sub(a).normalize());return o};
 function legs(){const g=new T.MeshLambertMaterial({color:0xb4b7bb}),k=new T.MeshLambertMaterial({color:0x22242a}),c=new T.MeshLambertMaterial({color:0x74787f});
   for(const [u,s] of LEGS){for(const v of [.07,.6]){legG.add(seg(desk(u,v,.8),desk(u,v,1.48),.024,g),seg(desk(u,v,1.47),desk(u,v,1.51),.026,k));
@@ -134,8 +134,18 @@ $('ask').onclick=async()=>{const q=$('q').value.trim();ac?.abort();const me=ac=n
 (async()=>{try{sample=await window.claude?.use?.('sample')||null}catch{}menu()})();
 // ---- flight
 const msg=(t,ms=3500)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(msg.t);msg.t=setTimeout(()=>$('msg').hidden=true,ms)};
-function launch(){S.d=picked||DRONES[4];use(L2);run(ROUTE2);close3();S.order=null;S.resume=S.zone=false;buildDrone(S.d);Object.assign(S,{mode:'fly',s:0,t:0,phase:'up',manual:false,done:{},hits:0,paused:false,yaw:1.57,trail:[],camP:null});S.p.copy(R[0]);S.p.z=.05;S.vel.set(0,0,0);
-  $('start').hidden=true;$('hud').hidden=false;$('q').blur();S.look=null;S.zoom=1;more(false);awake(true);ui();detail();try{localStorage.setItem('vardi-run','1');if(!localStorage.getItem('vardi-hint'))setTimeout(()=>{if(S.mode==='fly'&&!S.manual){msg(touch?'Drag to look around. Pinch to zoom.':'Drag to look around. Scroll to zoom.',5000);localStorage.setItem('vardi-hint','1')}},5200)}catch{}setTimeout(()=>S.mode==='fly'&&need3().catch(()=>{}),9000);const f=fit(S.d);msg(S.d.name+' taking off to 70 cm'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
+// encouragement: once per room, after clean flying by hand and after a bump. It waits for other messages and never covers them
+const PRAISE=['Great flying!','Smooth work!','You’re doing great!','Nice one, pilot!','Keep it up!','Beautiful flying!','Look at you go!'];
+const cheer=t=>{S.cheers.push(t);S.cheer={t,end:performance.now()+9000}};
+function spirit(dt){const k=S.here,w=S.was;S.was=k;
+  if(w&&!k&&ROOMS[w]&&w!=='stairs'&&w!=='lift'&&!S.cheered[w]){S.cheered[w]=1;const all=(lev===L3?STOPS3:STOPS).filter(q=>q!=='legs'),left=all.filter(q=>!S.done[q]).length,p=PRAISE[S.cheers.length%PRAISE.length];
+    cheer(w==='legs'?'Past the desk legs. That’s the hard part, well done!':left?p+' \u2068'+ROOMS[w]+'\u2069 done, '+left+' to go.':'Every room on this floor done. Amazing!')}
+  if(!S.manual||S.ask){S.calm=0;return}
+  if(S.bump){S.calm=0;S.shaken=true}else if(S.vel.length()>.15)S.calm+=dt;
+  if(S.shaken&&S.calm>4){S.shaken=false;S.calm=0;cheer('Nice recovery. You’ve got this!')}else if(S.calm>20&&!S.steady){S.steady=true;cheer('Steady hands! 20 seconds without a bump.')}}
+function cheerUp(){const c=S.cheer;if(!c)return;if(performance.now()>c.end||S.ask||S.phase==='end')S.cheer=null;else if($('msg').hidden){S.cheer=null;msg(c.t,3200)}}
+function launch(){S.d=picked||DRONES[4];use(L2);run(ROUTE2);close3();S.order=null;S.resume=S.zone=false;buildDrone(S.d);Object.assign(S,{mode:'fly',s:0,t:0,phase:'up',manual:false,done:{},cheered:{},cheers:[],cheer:null,was:null,calm:0,shaken:false,steady:false,hits:0,paused:false,yaw:1.57,trail:[],camP:null});S.p.copy(R[0]);S.p.z=.05;S.vel.set(0,0,0);
+  $('start').hidden=true;$('hud').hidden=false;$('q').blur();S.look=null;S.zoom=1;more(false);awake(true);ui();detail();try{localStorage.setItem('vardi-run','1');if(!localStorage.getItem('vardi-hint'))setTimeout(()=>{if(S.mode==='fly'&&!S.manual){msg(touch?'Drag to look around. Pinch to zoom.':'Drag to look around. Scroll to zoom.',5000);localStorage.setItem('vardi-hint','1')}},5200)}catch{}setTimeout(()=>S.mode==='fly'&&need3().catch(()=>{}),9000);const f=fit(S.d);msg(S.d.name+' taking off to 70 cm. You’ve got this, pilot!'+(S.d.w>75?'. It’s wider than the doorways, so it will clip the frames.':f.over?'. It’s too wide for the gap, so it will fly over the legs.':''),4500);save()}
 $('go').onclick=launch;
 $('new').onclick=()=>{S.mode='menu';use(L2);run(ROUTE2);close3();$('hud').hidden=true;$('start').hidden=false;if(drone)scene.remove(drone);S.look=null;more(false);awake(false);detail();menu();if(!touch)$('q').focus()};
 $('pause').onclick=()=>{if(S.phase==='end')return launch();S.paused=!S.paused;ui()};
@@ -182,13 +192,13 @@ function step(dt){
     let bump=false;for(const a of['x','y','z']){const q=S.p.clone();q[a]+=S.vel[a]*dt;if(hit(q,S.d)&&!hit(S.p,S.d)){S.vel[a]*=-.25;bump=true}else S.p.copy(q)}
     if(bump&&!S.bump){S.hits++;msg('Bump '+S.hits,900);navigator.vibrate?.(35)}S.bump=bump}
   else if(S.phase==='up'){S.t+=dt;const k=clamp(S.t/2.6,0,1);S.p.z=.05+(R[0].z-.05)*k*k*(3-2*k)+(k===1?Math.sin(S.t*3)*.006:0);if(S.t>4)S.phase='go'}
-  else if(S.phase==='down'){S.p.z=Math.max(lev.z+.05,S.p.z-dt*.45);if(S.p.z<=lev.z+.051){S.phase='end';msg(lev===L3?'Landed on the third floor. Both floors done.':'Landed. All six rooms visited.',9000);ui()}}
+  else if(S.phase==='down'){S.p.z=Math.max(lev.z+.05,S.p.z-dt*.45);if(S.p.z<=lev.z+.051){S.phase='end';msg(lev===L3?'Landed on the third floor. What a flight, pilot!':'Landed. Fantastic flight, pilot!',9000);ui()}}
   else if(S.phase==='go'){S.s+=R.v[clamp(Math.round(S.s*10),0,R.length-1)]*dt;const q=at(S.s);if(S.join){S.join.multiplyScalar(Math.exp(-dt*2));q.add(S.join)}S.p.copy(q);
     const a=at(S.s+.7),b=at(S.s+.1),L=Math.hypot(a.x-b.x,a.y-b.y);if(L>.15)S.yaw+=turn(S.yaw,Math.atan2(a.y-b.y,a.x-b.x))*(1-Math.exp(-dt*3.2));if(S.s*10>=R.length-1)arrive()}
   const v=S.p.clone().sub(old).divideScalar(dt||1);S.speed=v.length();const c=Math.cos(S.yaw),s=Math.sin(S.yaw),fw=v.x*c+v.y*s,sd=-v.x*s+v.y*c;
   S.pitch=(S.pitch||0)+(clamp(fw*.09,-.3,.3)-(S.pitch||0))*Math.min(1,dt*5);S.roll=(S.roll||0)+(clamp(-sd*.12-turn(oy,S.yaw)/(dt||1)*.12,-.35,.35)-(S.roll||0))*Math.min(1,dt*5);
   const L=S.trail[S.trail.length-1];if(!L||L.distanceTo(S.p)>.04){S.trail.push(S.p.clone());if(S.trail.length>60)S.trail.shift()}
-  const k=S.phase==='lift'?'lift':S.manual?where():/^(hall|.*x)$/.test(tagAt(S.s))?null:tagAt(S.s);if(k)S.done[k]=1;S.here=k}
+  const k=S.phase==='lift'?'lift':S.manual?where():/^(hall|.*x)$/.test(tagAt(S.s))?null:tagAt(S.s);if(k)S.done[k]=1;S.here=k;spirit(dt)}
 function where(){if(lev===L3){const[a,b]=L3.f(S.p.x,S.p.y);for(const k in RECT){const q=RECT[k];if(a>q[0]&&a<q[2]&&b>q[1]&&b<q[3])return k}return S.p.z<L3.z+.5?'stairs':null}for(const k in POLY)if(inside(POLY[k],S.p.x,S.p.y))return k;const u=(S.p.x-A[0])*DU[0]+(S.p.y-A[1])*DU[1],v=(S.p.x-A[0])*DV[0]+(S.p.y-A[1])*DV[1];return u>1.7&&u<7.8&&v>0&&v<.68&&S.p.z>.8&&S.p.z<1.5?'legs':null}
 // photo tour: free flight picks the best point in sight, the autopilot follows the prepared list
 const see=(a,b)=>{const L=a.distanceTo(b),n=Math.ceil(L/.07);let h=0;for(let i=0;i<=n;i++){const t=i/n;if(t*L<.35||(1-t)*L<.35)continue;const q=cell(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t,a.z+(b.z-a.z)*t);if(q<0||grid[q])h++}return h<2};
@@ -284,7 +294,7 @@ function pace(ms){if(document.hidden||ms>400)return;slow=slow*.95+ms*.05;if(tick
   if(slow>27){if(ratio>.7){ratio=Math.max(.7,ratio*.88);ren.setPixelRatio(top*ratio)}}else if(slow<13&&ratio<1){ratio=Math.min(1,ratio*1.1);ren.setPixelRatio(top*ratio)}}
 // what the height is measured from: the floor, or the step below the drone on the stairs
 function under(p){if(lev===L2)return 0;const[a,b]=L3.f(p.x,p.y);if(b>-.45||a<9.3||a>15.5)return L3.z;for(let z=p.z-.25;z>-.1;z-=C){const q=cell(p.x,p.y,z);if(q<0||L3.g[q])return Math.max(0,z)}return 0}
-function hud(){const k=S.here;const name=k?ROOMS[k]:'Hallway';if(name!==shown){if(k==='r5'&&!S.manual)msg('Room 5’s door was closed when the school was scanned',4000);$('room').textContent=shown=name;[...$('stops').children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.k===k);b.classList.toggle('done',!!S.done[b.dataset.k]);if(b.dataset.k===k){const p=$('stops');p.scrollLeft=b.offsetLeft-p.offsetLeft-p.clientWidth/2+b.clientWidth/2}});if(k==='legs'&&!S.manual)msg(fit(S.d).over?'Over the desk legs':'Between the desk legs, '+fit(S.d).s+' cm each side')}
+function hud(){cheerUp();const k=S.here;const name=k?ROOMS[k]:'Hallway';if(name!==shown){if(k==='r5'&&!S.manual)msg('Room 5’s door was closed when the school was scanned',4000);$('room').textContent=shown=name;[...$('stops').children].forEach(b=>{b.setAttribute('aria-pressed',b.dataset.k===k);b.classList.toggle('done',!!S.done[b.dataset.k]);if(b.dataset.k===k){const p=$('stops');p.scrollLeft=b.offsetLeft-p.offsetLeft-p.clientWidth/2+b.clientWidth/2}});if(k==='legs'&&!S.manual)msg(fit(S.d).over?'Over the desk legs':'Between the desk legs, '+fit(S.d).s+' cm each side')}
   $('tele').textContent='';$('tele').append(S.d.name,document.createElement('br'),Math.round((S.p.z-under(S.p))*100)+(innerWidth<760?' cm, ':' cm high, ')+(S.speed||0).toFixed(1)+' m/s')}
 function frame(now){requestAnimationFrame(frame);if(last)pace(now-last);const dt=Math.min(.05,(now-last)/1000||.016);last=now;
   const w=innerWidth,h=innerHeight;if(frame.w!==w||frame.h!==h){frame.w=w;frame.h=h;ren.setSize(w,h,false);cam.aspect=w/h}
