@@ -1,5 +1,5 @@
 // Install button and offline copy. Only on the web page: not in the single file, not inside Claude.
-(()=>{const V=2; // raise when a photo or scan file changes, so phones fetch it again
+(()=>{const V=3; // raise when a photo or scan file changes, so phones fetch it again
 const $=i=>document.getElementById(i);if(!('serviceWorker'in navigator)||!window.caches||!/^https?:$/.test(location.protocol)||window.claude)return;
 navigator.serviceWorker.register('sw.js?v='+V).catch(e=>console.error(e));
 const app=matchMedia('(display-mode:standalone)').matches||navigator.standalone;let ask=null;
